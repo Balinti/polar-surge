@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Polar Surge — Pulse & Crack</title>
+<meta name="description" content="Roll your snowball down the ice, pulse to grab scraps, don't overheat or crack through! Hyper-casual HTML5 game.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://balinti.github.io/polar-surge/">
+<meta property="og:title" content="Polar Surge — Pulse & Crack">
+<meta property="og:description" content="Roll your snowball down the ice, pulse to grab scraps, don't overheat or crack through!">
+<meta property="og:url" content="https://balinti.github.io/polar-surge/">
+<meta property="og:image" content="https://balinti.github.io/polar-surge/og.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a1628">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4099346100621490" crossorigin="anonymous"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;background:#0a1628;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:'Segoe UI',sans-serif;}
+#wrap{position:relative;width:420px;max-width:100vw;height:750px;max-height:100dvh;overflow:hidden;}
+canvas{position:absolute;top:0;left:0;width:100%;height:100%;}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+.overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;}
+.overlay.hidden{display:none;}
+.title{font-size:2.6rem;font-weight:900;color:#e0f4ff;letter-spacing:2px;text-shadow:0 0 20px #7ce0ff,0 2px 8px #000;margin-bottom:6px;}
+.sub{font-size:1rem;color:#a0d8ef;margin-bottom:28px;letter-spacing:1px;}
+.tap-prompt{font-size:1.15rem;color:#fff;background:rgba(120,220,255,0.18);border:1.5px solid #7ce0ff;border-radius:30px;padding:12px 34px;letter-spacing:1px;animation:pulse-btn 1.4s ease-in-out infinite;}
+@keyframes pulse-btn{0%,100%{box-shadow:0 0 0 0 rgba(124,224,255,0.4);}60%{box-shadow:0 0 0 14px rgba(124,224,255,0);}}
+.challenge-badge{font-size:.85rem;color:#ffd97a;background:rgba(255,180,0,0.15);border:1px solid #ffd97a;border-radius:20px;padding:6px 18px;margin-bottom:16px;}
+.how-btn,.share-btn{font-size:.85rem;color:#a0d8ef;background:rgba(255,255,255,0.07);border:1px solid rgba(160,216,239,0.3);border-radius:20px;padding:7px 18px;margin:6px;cursor:pointer;pointer-events:auto;}
+.how-btn:active,.share-btn:active{background:rgba(255,255,255,0.16);}
+.go-title{font-size:2rem;font-weight:900;color:#ff7a7a;text-shadow:0 0 18px #ff4444,0 2px 8px #000;margin-bottom:8px;}
+.go-reason{font-size:1rem;color:#ffb0b0;margin-bottom:20px;letter-spacing:1px;}
+.stat-row{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:20px;}
+.stat{font-size:.92rem;color:#c8e8ff;}
+.stat span{color:#fff;font-weight:700;}
+.htp-modal{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(8,18,40,0.93);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;z-index:10;}
+.htp-modal.hidden{display:none;}
+.htp-title{font-size:1.3rem;font-weight:800;color:#7ce0ff;margin-bottom:14px;}
+.htp-list{color:#c8e8ff;font-size:.9rem;line-height:1.8;text-align:left;max-width:320px;}
+.close-htp{margin-top:22px;padding:10px 32px;background:#7ce0ff22;border:1.5px solid #7ce0ff;color:#7ce0ff;border-radius:24px;font-size:1rem;cursor:pointer;pointer-events:auto;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div id="ui">
+    <div id="start-screen" class="overlay">
+      <div class="title">POLAR SURGE</div>
+      <div class="sub">Pulse &amp; Crack</div>
+      <div id="challenge-badge" class="challenge-badge hidden"></div>
+      <div class="tap-prompt" id="start-btn">Tap to Start</div>
+      <div style="margin-top:18px;display:flex;">
+        <button class="how-btn" id="htp-btn">How to Play</button>
+      </div>
+    </div>
+    <div id="go-screen" class="overlay hidden">
+      <div class="go-title">GAME OVER</div>
+      <div class="go-reason" id="go-reason"></div>
+      <div class="stat-row">
+        <div class="stat">Score: <span id="go-score"></span></div>
+        <div class="stat">Best: <span id="go-best"></span></div>
+        <div class="stat">Distance: <span id="go-dist"></span>m</div>
+        <div class="stat">Best Combo: <span id="go-combo"></span>x</div>
+        <div class="stat">Perfect Pulses: <span id="go-perfect"></span></div>
+      </div>
+      <div class="tap-prompt" id="retry-btn">Tap to Retry</div>
+      <div style="margin-top:14px;display:flex;">
+        <button class="share-btn" id="share-btn">Share</button>
+        <button class="how-btn" id="htp-btn2">How to Play</button>
+      </div>
+    </div>
+    <div id="htp-modal" class="htp-modal hidden">
+      <div class="htp-title">How to Play</div>
+      <ul class="htp-list">
+        <li>🔵 Tap / Space to fire a <b>Pulse</b></li>
+        <li>🧲 Pulse yanks nearby metal scraps</li>
+        <li>📦 Scraps add <b>Mass</b> — bigger pull but heavier</li>
+        <li>🔥 Pulse heats you up — cool down by waiting</li>
+        <li>💀 Overheat = <b>OVERLOADED</b> death</li>
+        <li>🧊 Cross thin ice while too heavy = <b>CRACKED THROUGH</b></li>
+        <li>⚡ 5+ scraps in one pulse = <b>Perfect Pulse</b> bonus</li>
+        <li>🎯 Combo builds when you collect scraps close together</li>
+      </ul>
+      <button class="close-htp" id="close-htp">Got it!</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+// ---- constants ----
+const W=420,H=750,DPR=Math.min(window.devicePixelRatio||1,2.5);
+const LANE_W=260,LANE_X=(W-LANE_W)/2;
+const PLAYER_Y=H*0.65;
+const MAX_HEAT=100,HEAT_COOL=8,HEAT_PER_PULSE=22;
+const BASE_SPEED=180,SPEED_SCALE=0.018;
+const PANEL_H=80;
+const THIN_ICE_MASS=3.5;
+const MAX_MASS=10,MASS_PER_SCRAP=0.35;
+const PULSE_RADIUS_BASE=90,PULSE_RADIUS_MASS=14;
+const COMBO_WINDOW=1.8,COMBO_DECAY=0.7;
+const MAX_PARTICLES=220;
+const LS_KEY='polarsurge_v2';
+
+// ---- canvas ----
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d',{alpha:false});
+const wrap=document.getElementById('wrap');
+let CW,CH;
+function resize(){
+  const r=wrap.getBoundingClientRect();
+  CW=r.width;CH=r.height;
+  canvas.width=CW*DPR;canvas.height=CH*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+resize();
+window.addEventListener('resize',resize);
+
+// ---- save ----
+let save={best:0,bestCombo:0};
+try{const d=JSON.parse(localStorage.getItem(LS_KEY)||'{}');save.best=d.best||0;save.bestCombo=d.bestCombo||0;}catch(e){}
+function saveBest(){try{localStorage.setItem(LS_KEY,JSON.stringify(save));}catch(e){}}
+
+// ---- state ----
+let state='start';// start|playing|gameover
+let score,dist,heat,mass,combo,comboTimer,perfectPulses,bestCombo,goReason;
+let speed,time,panelOffset,panels,scraps,particles,pulseRings,snowTrail;
+let shakeTimer=0,shakeAmt=0;
+let hue=195;// HSL base
+
+// ---- object pools ----
+const pPool=[];
+function getPart(){return pPool.pop()||{};}
+function retPart(p){if(pPool.length<MAX_PARTICLES+50)pPool.push(p);}
+
+// ---- panel types ----
+// type: 0=thick, 1=thin, 2=gap(hazard)
+function genPanels(offset){
+  const arr=[];
+  // first 3 panels are always thick (onboarding)
+  for(let i=0;i<3;i++){
+    arr.push({y:offset-i*PANEL_H,type:0,cracks:0,crackAnim:0});
+  }
+  return arr;
+}
+
+function initGame(){
+  score=0;dist=0;heat=0;mass=1;combo=1;comboTimer=0;perfectPulses=0;bestCombo=1;
+  speed=BASE_SPEED;time=0;hue=195;shakeTimer=0;shakeAmt=0;
+  panelOffset=H+PANEL_H;
+  panels=[];
+  for(let i=0;i<12;i++){
+    panels.push(makePanelAt(panelOffset-i*PANEL_H,i<3?0:-1));
+  }
+  scraps=[];particles=[];pulseRings=[];snowTrail=[];
+  // spawn initial scrap cluster
+  for(let i=0;i<6;i++) spawnScrap(PLAYER_Y-120-i*55);
+}
+
+function makePanelAt(y,forcedType){
+  let type=forcedType;
+  if(type===-1){
+    const r=Math.random();
+    const thinChance=Math.min(0.38,0.05+time*0.003);
+    type=r<thinChance?1:0;
+  }
+  return{y,type,cracks:0,crackAnim:0,crackLines:makeCrackLines()};
+}
+
+function makeCrackLines(){
+  const lines=[];
+  for(let i=0;i<4;i++){
+    lines.push({
+      x1:LANE_X+20+Math.random()*(LANE_W-40),
+      y1:Math.random()*PANEL_H,
+      x2:LANE_X+20+Math.random()*(LANE_W-40),
+      y2:Math.random()*PANEL_H,
+      a:0.3+Math.random()*0.4
+    });
+  }
+  return lines;
+}
+
+function spawnScrap(y){
+  const x=LANE_X+20+Math.random()*(LANE_W-40);
+  scraps.push({x,y,vx:0,vy:0,pulled:false,r:7+Math.random()*5,hue:30+Math.random()*40,a:1,collected:false});
+}
+
+// ---- pulse ----
+function firePulse(){
+  if(state!=='playing')return;
+  heat=Math.min(MAX_HEAT,heat+HEAT_PER_PULSE);
+  // heat overheat check
+  if(heat>=MAX_HEAT){endGame('OVERLOADED');return;}
+  const pr=PULSE_RADIUS_BASE+mass*PULSE_RADIUS_MASS;
+  const px=CW/2,py=PLAYER_Y;
+  // pulse ring
+  pulseRings.push({x:px,y:py,r:10,maxR:pr,a:0.8,growing:true});
+  // screen micro-shake
+  shakeTimer=0.12;shakeAmt=3;
+  // collect scraps
+  let count=0;
+  for(let i=0;i<scraps.length;i++){
+    const s=scraps[i];
+    if(s.collected)continue;
+    const dx=s.x-px,dy=s.y-py;
+    if(Math.sqrt(dx*dx+dy*dy)<pr){
+      s.pulled=true;s.vx=-dx*3;s.vy=-dy*3;
+      count++;
+    }
+  }
+  if(count>=5){perfectPulses++;addParticleBurst(px,py,'#ffd700',24);}
+  if(count>0){
+    // combo
+    if(comboTimer>0){combo=Math.min(combo+count,10);}
+    else{combo=1+count-1;}
+    combo=Math.max(1,combo);
+    comboTimer=COMBO_WINDOW;
+    bestCombo=Math.max(bestCombo,combo);
+    score+=count*10*combo;
+    addParticleBurst(px,py,`hsl(${hue+40},80%,65%)`,count*3);
+  }
+}
+
+function addParticleBurst(x,y,col,n){
+  for(let i=0;i<n&&particles.length<MAX_PARTICLES;i++){
+    const p=getPart();
+    const a=Math.random()*Math.PI*2,sp=40+Math.random()*160;
+    p.x=x;p.y=y;p.vx=Math.cos(a)*sp;p.vy=Math.sin(a)*sp;
+    p.life=0.6+Math.random()*0.5;p.maxLife=p.life;
+    p.r=2+Math.random()*3;p.col=col;p.type='spark';
+    particles.push(p);
+  }
+}
+
+// ---- update ----
+function update(dt){
+  time+=dt;
+  speed=BASE_SPEED+time*SPEED_SCALE*BASE_SPEED;
+  hue=(195+time*3)%360;
+  dist+=speed*dt/100;
+  score+=dt*2*(1+mass*0.1);
+  // heat cool
+  heat=Math.max(0,heat-HEAT_COOL*dt);
+  // combo decay
+  if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0){combo=Math.max(1,combo-1);}}
+
+  // difficulty
+  const thinChance=Math.min(0.5,0.05+time*0.003);
+
+  // panels scroll
+  panelOffset+=speed*dt;
+  for(let i=panels.length-1;i>=0;i--){
+    panels[i].y+=speed*dt;
+    if(panels[i].y>CH+PANEL_H)panels.splice(i,1);
+  }
+  while(panels.length<14){
+    const lastY=panels.length?panels[0].y:H;
+    const ny=lastY-PANEL_H;
+    panels.unshift(makePanelAt(ny,time<10?0:-1));
+  }
+  // crack anim
+  for(const p of panels) p.crackAnim=Math.max(0,p.crackAnim-dt*2);
+
+  // check player panel collision
+  checkIcePanel();
+
+  // scraps
+  const spawnRate=Math.min(2.5,0.8+time*0.012);
+  if(Math.random()<spawnRate*dt){
+    spawnScrap(-60-Math.random()*80);
+  }
+  for(let i=scraps.length-1;i>=0;i--){
+    const s=scraps[i];
+    if(s.collected){s.a-=dt*3;if(s.a<=0){scraps.splice(i,1);}continue;}
+    s.y+=speed*dt;
+    if(s.pulled){
+      const dx=CW/2-s.x,dy=PLAYER_Y-s.y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<14){
+        s.collected=true;
+        mass=Math.min(MAX_MASS,mass+MASS_PER_SCRAP);
+        // snow sparks
+        for(let j=0;j<5&&particles.length<MAX_PARTICLES;j++){
+          const p2=getPart();
+          const a2=Math.random()*Math.PI*2;
+          p2.x=CW/2;p2.y=PLAYER_Y;p2.vx=Math.cos(a2)*60;p2.vy=Math.sin(a2)*60;
+          p2.life=0.4;p2.maxLife=0.4;p2.r=2;p2.col='#c8f0ff';p2.type='spark';
+          particles.push(p2);
+        }
+      }else{
+        s.vx+=(dx/d)*400*dt;s.vy+=(dy/d)*400*dt;
+        s.vx*=0.85;s.vy*=0.85;
+        s.x+=s.vx*dt;s.y+=s.vy*dt;
+      }
+    }
+    if(s.y>CH+20)scraps.splice(i,1);
+  }
+
+  // pulse rings
+  for(let i=pulseRings.length-1;i>=0;i--){
+    const r=pulseRings[i];
+    r.r+=500*dt;r.a-=dt*1.8;
+    if(r.a<=0)pulseRings.splice(i,1);
+  }
+
+  // snow trail
+  if(Math.random()<0.6){
+    snowTrail.push({x:CW/2+(Math.random()-0.5)*12,y:PLAYER_Y+12,life:0.7,maxLife:0.7,r:2+Math.random()*2});
+  }
+  for(let i=snowTrail.length-1;i>=0;i--){
+    const t=snowTrail[i];
+    t.y+=speed*dt*0.3;
+    t.life-=dt*1.4;
+    if(t.life<=0)snowTrail.splice(i,1);
+  }
+  if(snowTrail.length>60)snowTrail.splice(0,snowTrail.length-60);
+
+  // particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    p.vx*=0.9;p.vy*=0.9;
+    p.life-=dt;
+    if(p.life<=0){retPart(p);particles.splice(i,1);}
+  }
+
+  // shake
+  if(shakeTimer>0)shakeTimer=Math.max(0,shakeTimer-dt);
+}
+
+function checkIcePanel(){
+  for(const panel of panels){
+    const py=panel.y;
+    // player is at PLAYER_Y, panel spans py to py-PANEL_H
+    if(PLAYER_Y>=py-PANEL_H&&PLAYER_Y<=py){
+      if(panel.type===1){
+        // thin ice check
+        if(mass>=THIN_ICE_MASS){
+          panel.cracks++;panel.crackAnim=1;
+          if(panel.cracks>=2)endGame('CRACKED THROUGH');
+        }
+      }
+      break;
+    }
+  }
+}
+
+function endGame(reason){
+  goReason=reason;
+  state='gameover';
+  shakeTimer=0.6;shakeAmt=14;
+  if(score>save.best){save.best=score;}
+  if(bestCombo>save.bestCombo){save.bestCombo=bestCombo;}
+  saveBest();
+  showGoScreen();
+}
+
+// ---- draw ----
+function draw(){
+  const sh=shakeTimer>0?(Math.random()-0.5)*shakeAmt*2:0;
+  const sv=shakeTimer>0?(Math.random()-0.5)*shakeAmt:0;
+  ctx.save();
+  ctx.translate(sh,sv);
+
+  // bg gradient
+  const bgG=ctx.createLinearGradient(0,0,0,CH);
+  bgG.addColorStop(0,'#060e1f');
+  bgG.addColorStop(1,'#0e2040');
+  ctx.fillStyle=bgG;
+  ctx.fillRect(0,0,CW,CH);
+
+  // lane bg
+  drawLane();
+  // panels
+  drawPanels();
+  // scraps
+  drawScraps();
+  // snow trail
+  drawSnowTrail();
+  // pulse rings
+  drawPulseRings();
+  // player
+  drawPlayer();
+  // particles
+  drawParticles();
+  // HUD
+  drawHUD();
+  // vignette/edge heat
+  drawVignette();
+
+  ctx.restore();
+}
+
+function drawLane(){
+  ctx.fillStyle=`rgba(180,220,255,0.06)`;
+  ctx.fillRect(LANE_X,0,LANE_W,CH);
+  // lane borders
+  ctx.strokeStyle=`hsla(${hue},60%,70%,0.25)`;
+  ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(LANE_X,0);ctx.lineTo(LANE_X,CH);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(LANE_X+LANE_W,0);ctx.lineTo(LANE_X+LANE_W,CH);ctx.stroke();
+}
+
+function drawPanels(){
+  for(const panel of panels){
+    const py=panel.y;
+    const px=LANE_X;
+    const panelRect={x:px,y:py-PANEL_H,w:LANE_W,h:PANEL_H-2};
+    if(panelRect.y>CH||panelRect.y+panelRect.h<0)continue;
+    if(panel.type===0){
+      // thick ice — solid blue-white
+      const g=ctx.createLinearGradient(px,panelRect.y,px,py);
+      g.addColorStop(0,'rgba(160,220,255,0.18)');
+      g.addColorStop(1,'rgba(100,180,255,0.08)');
+      ctx.fillStyle=g;
+      ctx.fillRect(panelRect.x,panelRect.y,panelRect.w,panelRect.h);
+      ctx.strokeStyle='rgba(180,230,255,0.2)';
+      ctx.lineWidth=1;
+      ctx.strokeRect(panelRect.x,panelRect.y,panelRect.w,panelRect.h);
+    }else{
+      // thin ice — lighter, with crack lines
+      const g2=ctx.createLinearGradient(px,panelRect.y,px,py);
+      g2.addColorStop(0,'rgba(200,240,255,0.22)');
+      g2.addColorStop(1,'rgba(140,210,255,0.1)');
+      ctx.fillStyle=g2;
+      ctx.fillRect(panelRect.x,panelRect.y,panelRect.w,panelRect.h);
+      // crack lines
+      const ca=0.2+panel.crackAnim*0.6;
+      ctx.save();
+      ctx.translate(px,panelRect.y);
+      ctx.strokeStyle=`rgba(255,255,255,${ca})`;
+      ctx.lineWidth=0.8;
+      for(const cl of panel.crackLines){
+        ctx.beginPath();ctx.moveTo(cl.x1-px,cl.y1);ctx.lineTo(cl.x2-px,cl.y2);ctx.stroke();
+      }
+      // thin ice label
+      ctx.fillStyle=`rgba(200,240,255,${0.25+panel.crackAnim*0.4})`;
+      ctx.font='bold 10px sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText('THIN ICE',LANE_W/2,PANEL_H/2+4);
+      ctx.restore();
+      ctx.strokeStyle=`rgba(200,240,255,0.3)`;
+      ctx.lineWidth=1;
+      ctx.strokeRect(panelRect.x,panelRect.y,panelRect.w,panelRect.h);
+    }
+  }
+}
+
+function drawScraps(){
+  for(const s of scraps){
+    if(s.collected&&s.a<=0)continue;
+    ctx.save();
+    ctx.globalAlpha=s.a;
+    ctx.translate(s.x,s.y);
+    // metallic scrap look
+    const sg=ctx.createRadialGradient(0,-s.r*0.3,0,0,0,s.r);
+    sg.addColorStop(0,`hsl(${s.hue},60%,80%)`);
+    sg.addColorStop(1,`hsl(${s.hue},40%,35%)`);
+    ctx.fillStyle=sg;
+    ctx.beginPath();
+    // irregular polygon
+    ctx.moveTo(s.r,0);
+    for(let i=1;i<5;i++){
+      const a=i*Math.PI*2/5+(i%2?0.4:0);
+      const rr=s.r*(0.7+0.3*(i%2));
+      ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // shine
+    ctx.strokeStyle='rgba(255,255,255,0.5)';
+    ctx.lineWidth=0.8;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawSnowTrail(){
+  for(const t of snowTrail){
+    const f=t.life/t.maxLife;
+    ctx.save();
+    ctx.globalAlpha=f*0.5;
+    ctx.fillStyle=`hsl(${hue},60%,85%)`;
+    ctx.beginPath();
+    ctx.arc(t.x,t.y,t.r*f,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawPulseRings(){
+  for(const r of pulseRings){
+    ctx.save();
+    ctx.globalAlpha=r.a;
+    ctx.strokeStyle=`hsl(${hue},80%,70%)`;
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawPlayer(){
+  const px=CW/2,py=PLAYER_Y;
+  const radius=12+mass*1.5;
+  // heat glow
+  const heatFrac=heat/MAX_HEAT;
+  const heatCol=`hsl(${200-heatFrac*160},80%,60%)`;
+  // outer glow
+  if(heatFrac>0.3){
+    ctx.save();
+    ctx.globalAlpha=heatFrac*0.5;
+    const gg=ctx.createRadialGradient(px,py,radius,px,py,radius*2.5);
+    gg.addColorStop(0,heatCol);
+    gg.addColorStop(1,'transparent');
+    ctx.fillStyle=gg;
+    ctx.beginPath();ctx.arc(px,py,radius*2.5,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  // body
+  const bg=ctx.createRadialGradient(px-radius*0.3,py-radius*0.3,0,px,py,radius);
+  bg.addColorStop(0,'#e8f8ff');
+  bg.addColorStop(0.6,`hsl(${hue},50%,75%)`);
+  bg.addColorStop(1,`hsl(${hue-20},40%,50%)`);
+  ctx.fillStyle=bg;
+  ctx.beginPath();ctx.arc(px,py,radius,0,Math.PI*2);ctx.fill();
+  // specular
+  ctx.save();
+  ctx.globalAlpha=0.6;
+  const sg2=ctx.createRadialGradient(px-radius*0.35,py-radius*0.4,0,px-radius*0.35,py-radius*0.4,radius*0.55);
+  sg2.addColorStop(0,'rgba(255,255,255,0.9)');
+  sg2.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=sg2;
+  ctx.beginPath();ctx.arc(px,py,radius,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function drawParticles(){
+  for(const p of particles){
+    const f=p.life/p.maxLife;
+    ctx.save();
+    ctx.globalAlpha=f*0.9;
+    ctx.fillStyle=p.col;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r*f,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawHUD(){
+  if(state!=='playing')return;
+  const heatFrac=heat/MAX_HEAT;
+  const barW=120,barH=8,barX=CW/2-barW/2,barY=22;
+  // heat bar bg
+  ctx.fillStyle='rgba(0,0,0,0.5)';
+  ctx.beginPath();ctx.roundRect(barX,barY,barW,barH,4);ctx.fill();
+  // heat bar fill
+  const hc=`hsl(${200-heatFrac*160},80%,55%)`;
+  ctx.fillStyle=hc;
+  ctx.beginPath();ctx.roundRect(barX,barY,barW*heatFrac,barH,4);ctx.fill();
+  // heat icon
+  ctx.fillStyle='rgba(255,255,255,0.7)';
+  ctx.font='bold 11px sans-serif';
+  ctx.textAlign='right';
+  ctx.fillText('HEAT',barX-5,barY+8);
+  // score
+  ctx.fillStyle='#e0f4ff';
+  ctx.font='bold 22px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText(Math.floor(score),CW/2,barY+30);
+  // combo
+  if(combo>1){
+    ctx.fillStyle=`hsl(${hue+60},90%,70%)`;
+    ctx.font='bold 14px sans-serif';
+    ctx.fillText(`×${combo} COMBO`,CW/2,barY+48);
+  }
+  // mass indicator
+  const massFrac=(mass-1)/(MAX_MASS-1);
+  ctx.fillStyle='rgba(0,0,0,0.45)';
+  ctx.beginPath();ctx.roundRect(barX,barY+60,barW,5,3);ctx.fill();
+  ctx.fillStyle=`hsl(${hue+40},60%,60%)`;
+  ctx.beginPath();ctx.roundRect(barX,barY+60,barW*massFrac,5,3);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.5)';
+  ctx.font='9px sans-serif';
+  ctx.textAlign='right';
+  ctx.fillText('MASS',barX-5,barY+66);
+}
+
+function drawVignette(){
+  if(state!=='playing')return;
+  const heatFrac=heat/MAX_HEAT;
+  if(heatFrac>0.5){
+    const v=ctx.createRadialGradient(CW/2,CH/2,CH*0.25,CW/2,CH/2,CH*0.75);
+    v.addColorStop(0,'rgba(0,0,0,0)');
+    v.addColorStop(1,`rgba(255,60,0,${(heatFrac-0.5)*0.45})`);
+    ctx.fillStyle=v;
+    ctx.fillRect(0,0,CW,CH);
+  }
+  // regular dark vignette
+  const vg=ctx.createRadialGradient(CW/2,CH/2,CH*0.3,CW/2,CH/2,CH*0.8);
+  vg.addColorStop(0,'rgba(0,0,0,0)');
+  vg.addColorStop(1,'rgba(0,0,0,0.35)');
+  ctx.fillStyle=vg;
+  ctx.fillRect(0,0,CW,CH);
+}
+
+// ---- loop ----
+let lastT=0;
+function loop(ts){
+  const dt=Math.min((ts-lastT)/1000,0.05);
+  lastT=ts;
+  if(state==='playing')update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(t=>{lastT=t;requestAnimationFrame(loop);});
+
+// ---- UI screens ----
+const startScreen=document.getElementById('start-screen');
+const goScreen=document.getElementById('go-screen');
+const htpModal=document.getElementById('htp-modal');
+const challengeBadge=document.getElementById('challenge-badge');
+
+const params=new URLSearchParams(location.search);
+const challengeScore=parseInt(params.get('challenge')||'0',10);
+if(challengeScore>0){
+  challengeBadge.textContent=`Challenge: Beat ${challengeScore}`;
+  challengeBadge.classList.remove('hidden');
+}
+
+function showStart(){
+  startScreen.classList.remove('hidden');
+  goScreen.classList.add('hidden');
+}
+function showGoScreen(){
+  goScreen.classList.remove('hidden');
+  startScreen.classList.add('hidden');
+  document.getElementById('go-reason').textContent=goReason;
+  document.getElementById('go-score').textContent=Math.floor(score);
+  document.getElementById('go-best').textContent=Math.floor(save.best);
+  document.getElementById('go-dist').textContent=Math.floor(dist);
+  document.getElementById('go-combo').textContent=bestCombo;
+  document.getElementById('go-perfect').textContent=perfectPulses;
+}
+function startGame(){
+  startScreen.classList.add('hidden');
+  goScreen.classList.add('hidden');
+  htpModal.classList.add('hidden');
+  initGame();
+  state='playing';
+}
+
+document.getElementById('start-btn').addEventListener('pointerdown',e=>{e.stopPropagation();startGame();});
+document.getElementById('retry-btn').addEventListener('pointerdown',e=>{e.stopPropagation();startGame();});
+goScreen.addEventListener('pointerdown',startGame);
+document.getElementById('htp-btn').addEventListener('pointerdown',e=>{e.stopPropagation();htpModal.classList.remove('hidden');});
+document.getElementById('htp-btn2').addEventListener('pointerdown',e=>{e.stopPropagation();htpModal.classList.remove('hidden');});
+document.getElementById('close-htp').addEventListener('pointerdown',e=>{e.stopPropagation();htpModal.classList.add('hidden');});
+
+document.getElementById('share-btn').addEventListener('pointerdown',async e=>{
+  e.stopPropagation();
+  const sc=Math.floor(score);
+  const url=`https://balinti.github.io/polar-surge/?challenge=${sc}`;
+  const txt=`I scored ${sc} in Polar Surge! Can you beat me? ${url}`;
+  if(navigator.share){try{await navigator.share({title:'Polar Surge',text:txt,url});return;}catch(ex){}}
+  try{await navigator.clipboard.writeText(txt);alert('Copied to clipboard!');}catch(ex){alert(txt);}
+});
+
+// input: canvas pulse
+canvas.addEventListener('pointerdown',e=>{
+  if(state==='playing'){e.preventDefault();firePulse();}
+  else if(state==='gameover'){startGame();}
+});
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='Enter'){
+    e.preventDefault();
+    if(state==='playing')firePulse();
+    else if(state==='gameover')startGame();
+    else if(state==='start')startGame();
+  }
+});
+
+showStart();
+})();
+</script>
+</body>
+</html>
